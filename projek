@@ -1,0 +1,146 @@
+import json
+import os
+import time
+
+# Function to center text
+def center_text(text):
+    terminal_width = os.get_terminal_size().columns
+    return text.center(terminal_width)
+
+# Function to get centered input
+def centered_input(prompt):
+    return input(center_text(prompt))
+
+# Function to print section header
+def print_header(title):
+    print("\n" + center_text("=" * 50))
+    print(center_text(title.upper()))
+    print(center_text("=" * 50) + "\n")
+
+while True:
+    # ========================
+    # 1. Input Maklumat Pengguna
+    # ========================
+    print_header("Sistem Pengiraan Kalori Kantin")
+
+    nama = centered_input("Masukkan nama anda: ")
+    kelas = centered_input("Masukkan kelas anda: ")
+    jantina = centered_input("Masukkan jantina anda (Lelaki/Perempuan): ").lower()
+    umur = int(centered_input("Masukkan umur anda: "))
+    berat = float(centered_input("Masukkan berat anda (kg): "))
+    tinggi = float(centered_input("Masukkan tinggi anda (cm): "))
+
+    print_header("Tahap Aktiviti Harian")
+    print(center_text("1. Kurang aktif (sedentary)"))
+    print(center_text("2. Sederhana aktif"))
+    print(center_text("3. Sangat aktif"))
+
+    # Semak input aktiviti
+    while True:
+        aktiviti = centered_input("Pilih tahap aktiviti (1, 2 atau 3): ")
+        if aktiviti in ["1", "2", "3"]:
+            break
+        else:
+            print(center_text("\nPilihan tidak sah. Sila cuba lagi.\n"))
+
+    # ========================
+    # 2. Kira BMR & TDEE
+    # ========================
+    if jantina == "lelaki":
+        bmr = 88.36 + (13.4 * berat) + (4.8 * tinggi) - (5.7 * umur)
+    elif jantina == "perempuan":
+        bmr = 447.6 + (9.2 * berat) + (3.1 * tinggi) - (4.3 * umur)
+    else:
+        print(center_text("\nJantina tidak dikenali. Menggunakan formula lelaki secara default.\n"))
+        bmr = 88.36 + (13.4 * berat) + (4.8 * tinggi) - (5.7 * umur)
+
+    if aktiviti == "1":
+        multiplier = 1.2
+    elif aktiviti == "2":
+        multiplier = 1.375
+    else:
+        multiplier = 1.55
+
+    kalori_harian = bmr * multiplier
+
+    print_header("Keputusan Keperluan Kalori")
+    print(center_text(f"Keperluan kalori harian anda (TDEE): {round(kalori_harian, 2)} kcal\n"))
+
+    # ========================
+    # 3. Papar Menu Makanan
+    # ========================
+    makanan = {
+        1: ("Nasi lemak", 320),
+        2: ("Nasi ayam", 330),
+        3: ("Bihun goreng", 300),
+        4: ("Mee goreng", 320),
+        5: ("Keropok lekor", 150),
+        6: ("Popia goreng", 160),
+        7: ("Ayam goreng", 200),
+        8: ("Roti bakar", 180),
+        9: ("Roti Pizza", 250),
+        10: ("Ikan keli goreng", 300),
+        11: ("Pau kacang merah", 160),
+        12: ("Sagu", 140),
+        13: ("Popia basah", 160),
+        14: ("Teh Ais", 90),
+        15: ("Teh hijau", 30)
+    }
+
+    print_header("Menu Makanan Kantin")
+    for nombor, (nama_makanan, kalori) in makanan.items():
+        print(center_text(f"{nombor}. {nama_makanan} ({kalori} kcal)"))
+
+    while True:
+        pilihan = centered_input("\nMasukkan nombor makanan yang anda ambil (contoh: 1,3,7): ").split(",")
+        if all(item.strip().isdigit() and int(item) in makanan for item in pilihan):
+            break
+        else:
+            print(center_text("\nSalah satu nombor yang anda masukkan tidak wujud. Sila cuba lagi.\n"))
+
+    jumlah_kalori = 0
+    print_header("Kiraan Kalori")
+    for item in pilihan:
+        nombor = int(item.strip())
+        nama_makanan, kalori = makanan[nombor]
+        jumlah_kalori += kalori
+        print(center_text(f"- {nama_makanan}: {kalori} kcal (Jumlah : {jumlah_kalori} kcal)"))
+
+    # ========================
+    # 4. Banding Dengan Keperluan Harian
+    # ========================
+    baki = kalori_harian - jumlah_kalori
+
+    print_header("Rumusan Kalori")
+    print(center_text(f"Jumlah kalori diambil: {jumlah_kalori} kcal\n"))
+
+    if baki >= 0:
+        print(center_text(f"Baki kalori harian: {round(baki, 2)} kcal.\n"))
+    else:
+        print(center_text(f"Anda terlebih {abs(round(baki, 2))} kcal.\n"))
+
+    # ========================
+    # 5. Simpan Data Dalam JSON
+    # ========================
+    data = {
+        "Nama": nama,
+        "Kelas": kelas,
+        "Kalori Diperlukan": round(kalori_harian, 2),
+        "Jumlah Kalori Diambil": jumlah_kalori,
+        "Baki Kalori": round(baki, 2)
+    }
+
+    filename = f"{nama.replace(' ', '_')}.json"
+    with open(filename, "w") as file:
+        json.dump(data, file, indent=4)
+
+    print(center_text(f"Data anda telah disimpan dalam fail {filename}\n"))
+
+    # ========================
+    # 6. Tanya Nak Teruskan atau Tidak
+    # ========================
+    pilihan_ulang = centered_input("Adakah anda mahu teruskan? (1 = Ya, 2 = Tidak): ")
+    if pilihan_ulang != "1":
+        print_header("Terima Kasih!")
+        print(center_text("Terima kasih kerana menggunakan sistem pengiraan kalori kantin!\n"))
+        break
